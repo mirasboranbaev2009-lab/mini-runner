@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mini Runner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:14px}
+.wrap{width:min(100%,520px);text-align:center}.top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px;font-weight:700}
+canvas{width:100%;height:auto;border:2px solid #52647d;border-radius:16px;background:#bfe9ff;display:block;touch-action:manipulation}
+.hint{color:#c8d3e3;font-size:14px;margin:10px 0}
+.controls{display:flex;gap:12px;justify-content:center}.controls button,.restart{border:0;border-radius:14px;padding:14px 24px;background:#2563eb;color:white;font-size:18px;font-weight:700;touch-action:manipulation}
+.restart{background:#16a34a;margin-top:8px}.small{font-size:12px;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><span>🏃 MINI RUNNER</span><span>Очки: <b id="score">0</b></span></div>
+ <canvas id="game" width="480" height="270" aria-label="Игра Mini Runner"></canvas>
+ <p class="hint" id="hint">Нажми «Прыжок» или коснись игрового поля, чтобы перепрыгивать препятствия.</p>
+ <div class="controls"><button id="jump">⬆ Прыжок</button></div>
+ <button class="restart" id="restart">Начать заново</button>
+ <p class="small">Чем дольше бежишь, тем быстрее становится игра.</p>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),scoreEl=document.getElementById('score'),hint=document.getElementById('hint');
+let player,obstacles,score,speed,frame,over,started;
+function reset(){player={x:62,y:194,w:30,h:42,vy:0,onGround:true};obstacles=[];score=0;speed=4;frame=0;over=false;started=true;scoreEl.textContent='0';hint.textContent='Прыгай через препятствия!';}
+function jump(){if(over){reset();return}if(!started)reset();if(player.onGround){player.vy=-11.5;player.onGround=false}}
+function draw(){
+ ctx.clearRect(0,0,480,270);
+ let sky=ctx.createLinearGradient(0,0,0,270);sky.addColorStop(0,'#8bd5ff');sky.addColorStop(1,'#e8f8ff');ctx.fillStyle=sky;ctx.fillRect(0,0,480,270);
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(370,48,22,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#75c66b';ctx.fillRect(0,236,480,34);ctx.fillStyle='#438c45';ctx.fillRect(0,236,480,5);
+ // clouds
+ ctx.fillStyle='rgba(255,255,255,.8)';[[90,55],[190,82],[300,35]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.arc(x+13,y-5,15,0,Math.PI*2);ctx.arc(x+28,y,11,0,Math.PI*2);ctx.fill()});
+ // player
+ ctx.fillStyle='#173b72';ctx.fillRect(player.x,player.y,player.w,player.h);
+ ctx.fillStyle='#ffd166';ctx.fillRect(player.x+17,player.y+7,7,7);
+ ctx.fillStyle='#f59e0b';ctx.fillRect(player.x+3,player.y+player.h-4,10,8);ctx.fillRect(player.x+19,player.y+player.h-4,10,8);
+ // obstacles
+ obstacles.forEach(o=>{ctx.fillStyle='#e05252';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#b83232';ctx.fillRect(o.x+5,o.y+6,5,o.h-6)});
+ if(!started){ctx.fillStyle='#173b72';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.fillText('Нажми, чтобы начать',240,145)}
+ if(over){ctx.fillStyle='rgba(9,18,33,.68)';ctx.fillRect(0,0,480,270);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText('Игра окончена!',240,118);ctx.font='20px system-ui';ctx.fillText('Очки: '+score,240,153);ctx.font='16px system-ui';ctx.fillText('Нажми «Начать заново»',240,185)}
+}
+function loop(){
+ if(started&&!over){
+  frame++;player.vy+=.55;player.y+=player.vy;if(player.y>=194){player.y=194;player.vy=0;player.onGround=true}
+  if(frame%Math.max(38,Math.floor(88-speed*5))===0)obstacles.push({x:490,y:204,w:22+Math.random()*12|0,h:32+Math.random()*14|0});
+  obstacles.forEach(o=>o.x-=speed);obstacles=obstacles.filter(o=>o.x+o.w>0);
+  for(const o of obstacles){if(player.x+player.w-5>o.x&&player.x+5<o.x+o.w&&player.y+player.h>o.y){over=true;hint.textContent='Попробуй ещё раз!';break}}
+  if(frame%8===0){score++;scoreEl.textContent=score;if(score%100===0)speed+=.35}
+ }
+ draw();requestAnimationFrame(loop)
+}
+document.getElementById('jump').addEventListener('click',jump);
+document.getElementById('restart').addEventListener('click',reset);
+c.addEventListener('pointerdown',jump);
+let started=false;reset();started=false;loop();
+</script>
+</body></html>
